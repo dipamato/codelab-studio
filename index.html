@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeLab Studio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Karla:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --bg: #F4FBF6;
+    --surface: #FFFFFF;
+    --surface-alt: #EAF7EF;
+    --border: #DCEFE2;
+    --primary: #2E8556;
+    --primary-strong: #1F6B44;
+    --on-primary: #FFFFFF;
+    --accent-soft: #BFE8CE;
+    --text: #213A2C;
+    --text-muted: #5C7568;
+    --locked-bg: #E6EFE9;
+    --locked-text: #8CA396;
+    --shadow: 0 1px 2px rgba(33,58,44,0.06), 0 8px 24px rgba(33,58,44,0.06);
+    --code-bg: #14211A;
+    --code-text: #CFEFDA;
+    --code-accent: #6EEBAA;
+    --code-muted: #7C9A88;
+    --radius: 14px;
+  }
+
+  /* Claro por defecto (se proyecta en TV/videobeam) — el modo oscuro
+     solo se activa con el botón, nunca automáticamente por el sistema. */
+  :root[data-theme="dark"] {
+    --bg: #0E1712;
+    --surface: #16221B;
+    --surface-alt: #1C2A22;
+    --border: #26392E;
+    --primary: #4ADE94;
+    --primary-strong: #6EEBAA;
+    --on-primary: #0E1712;
+    --accent-soft: #234A34;
+    --text: #E7F5EC;
+    --text-muted: #9FBBAA;
+    --locked-bg: #1B2620;
+    --locked-text: #5E7268;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Karla", system-ui, sans-serif;
+    line-height: 1.55;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 20px 64px;
+  }
+
+  a { color: var(--primary-strong); }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+  }
+
+  .logo-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 0.95rem;
+  }
+
+  .topbar-tag {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+  }
+
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+
+  .theme-toggle:hover { border-color: var(--primary); color: var(--primary-strong); }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding: 20px 0 36px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+  }
+
+  .eyebrow {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--primary-strong);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+
+  h1 {
+    font-family: "Sora", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.7rem, 4vw, 2.3rem);
+    line-height: 1.15;
+    margin: 0 0 12px;
+    text-wrap: balance;
+  }
+
+  .hero p {
+    max-width: 60ch;
+    color: var(--text-muted);
+    margin: 0 0 24px;
+    font-size: 1.02rem;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .progress-track {
+    flex: 1;
+    display: flex;
+    gap: 6px;
+    height: 8px;
+  }
+
+  .progress-seg {
+    flex: 1;
+    border-radius: 999px;
+    background: var(--locked-bg);
+    transition: background 0.3s ease;
+  }
+
+  .progress-seg.done { background: var(--primary); }
+
+  .progress-label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Pipeline / sprint board ---------- */
+  .board-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .board-heading h2 {
+    font-family: "Sora", system-ui, sans-serif;
+    font-size: 1.15rem;
+    margin: 0;
+  }
+
+  .board-heading span {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .pipeline {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 0 18px;
+  }
+
+  .stage-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .node {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    z-index: 1;
+  }
+
+  .stage[data-status="active"] .node {
+    border-color: var(--primary);
+    color: var(--primary-strong);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .stage[data-status="done"] .node {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .connector {
+    width: 2px;
+    flex: 1;
+    background: var(--border);
+    min-height: 18px;
+  }
+
+  .stage[data-status="done"] + .stage .stage-rail .connector,
+  .stage-rail .connector.filled { background: var(--primary); }
+
+  .stage-card {
+    margin-bottom: 22px;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .stage[data-status="locked"] .stage-card {
+    background: var(--surface-alt);
+    box-shadow: none;
+  }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+  }
+
+  .stage[data-status="locked"] .stage-head { cursor: default; }
+
+  .stage-title-wrap { display: flex; flex-direction: column; gap: 4px; }
+
+  .ticket-id {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .stage-title {
+    font-family: "Sora", system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .stage[data-status="locked"] .stage-title { color: var(--locked-text); }
+
+  .badge {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .badge.locked { background: var(--locked-bg); color: var(--locked-text); }
+  .badge.active { background: var(--accent-soft); color: var(--primary-strong); }
+  .badge.done { background: var(--primary); color: var(--on-primary); }
+
+  .stage-brief {
+    margin: 10px 0 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    max-width: 58ch;
+  }
+
+  .stage-body {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+
+  .stage[data-open="true"] .stage-body { display: block; }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .tab-btn[aria-selected="true"] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel[data-active="true"] { display: block; }
+
+  .tab-panel h4, .slide-content h4 {
+    font-family: "Sora", sans-serif;
+    font-size: 0.95rem;
+    margin: 0 0 8px;
+  }
+
+  .tab-panel p, .tab-panel li, .slide-content p, .slide-content li { font-size: 0.94rem; color: var(--text); }
+  .tab-panel ul, .slide-content ul { padding-left: 20px; margin: 8px 0; }
+
+  /* ---------- Slide deck (replaces slides/PPT for class) ---------- */
+  .slidedeck { margin-bottom: 4px; }
+
+  .slidedeck-progress {
+    height: 4px;
+    background: var(--locked-bg);
+    border-radius: 999px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .slidedeck-progress-bar {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .slidedeck-viewport {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    min-height: 220px;
+  }
+
+  .slide-eyebrow {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    color: var(--primary-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 8px;
+  }
+
+  .slide-content h3 {
+    font-family: "Sora", sans-serif;
+    font-size: 1.15rem;
+    margin: 0 0 12px;
+    color: var(--text);
+  }
+
+  .slide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+  }
+
+  .slide-chip {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .slide-chip .tagname {
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 700;
+    color: var(--primary-strong);
+    font-size: 0.85rem;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .slide-chip .tagdesc { font-size: 0.8rem; color: var(--text-muted); }
+
+  .slide-content .syntax-line {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.95rem;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 10px 0;
+  }
+
+  .slide-content .syntax-line .k { color: var(--code-accent); }
+  .slide-content .syntax-line .m { color: var(--code-muted); }
+
+  .slidedeck-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+
+  .slide-nav-btn {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.82rem;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .slide-nav-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .slide-counter {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wireframe {
+    display: grid;
+    gap: 6px;
+    padding: 10px;
+    background: var(--surface-alt);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    margin: 12px 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .wireframe > div {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    background: var(--surface);
+    text-align: center;
+  }
+
+  .wf-hero { padding: 20px 8px; }
+  .wf-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  pre {
+    margin: 12px 0;
+    padding: 14px 16px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 10px;
+    overflow-x: auto;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  pre .tag { color: var(--code-accent); }
+  pre .muted { color: var(--code-muted); }
+
+  .placeholder-note {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .complete-btn {
+    margin-top: 16px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.82rem;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: none;
+    background: var(--primary);
+    color: var(--on-primary);
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .complete-btn:disabled {
+    background: var(--locked-bg);
+    color: var(--locked-text);
+    cursor: default;
+  }
+
+  .done-note {
+    margin-top: 14px;
+    font-size: 0.85rem;
+    color: var(--primary-strong);
+    font-family: "JetBrains Mono", monospace;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Footer ---------- */
+  .site-footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+
+  /* ---------- Top-level view switch ---------- */
+  .view-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .view-tab {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.82rem;
+    padding: 9px 16px;
+    border-radius: 9px 9px 0 0;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    top: 1px;
+  }
+
+  .view-tab[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--primary-strong);
+    font-weight: 700;
+    border-color: var(--border);
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ---------- Material de repaso ---------- */
+  .repaso-intro {
+    padding: 24px 0 8px;
+  }
+
+  .repaso-intro p {
+    color: var(--text-muted);
+    max-width: 62ch;
+    margin: 8px 0 0;
+  }
+
+  .playground {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0 40px;
+  }
+
+  .playground-col { display: flex; flex-direction: column; gap: 6px; }
+
+  .playground-label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .playground textarea {
+    width: 100%;
+    height: 130px;
+    resize: vertical;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .playground-preview {
+    grid-column: 1 / -1;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .playground-preview iframe {
+    width: 100%;
+    height: 220px;
+    border: none;
+    display: block;
+  }
+
+  .playground-preview-label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+
+  .ref-group { margin-bottom: 34px; }
+
+  .ref-group-title {
+    font-family: "Sora", sans-serif;
+    font-size: 1.05rem;
+    margin: 0 0 4px;
+  }
+
+  .ref-group-sub {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin: 0 0 16px;
+  }
+
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+  }
+
+  .ref-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .ref-name {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.85rem;
+    color: var(--primary-strong);
+    font-weight: 700;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .ref-desc {
+    font-size: 0.86rem;
+    color: var(--text);
+    margin: 0 0 8px;
+  }
+
+  .ref-example {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.74rem;
+    background: var(--surface-alt);
+    border-radius: 6px;
+    padding: 6px 8px;
+    color: var(--text-muted);
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .ref-card.soon {
+    background: var(--surface-alt);
+    border-style: dashed;
+  }
+
+  .ref-card.soon .ref-desc { color: var(--text-muted); }
+
+  @media (max-width: 560px) {
+    .playground { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="topbar">
+    <div class="logo">
+      <span class="logo-mark">&gt;_</span>
+      CodeLab Studio
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-tag">Técnico en Programación de Software</span>
+      <button class="theme-toggle" id="themeToggle" type="button">
+        <span id="themeToggleIcon">🌙</span><span id="themeToggleLabel">Oscuro</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="view-tabs">
+    <button class="view-tab" data-view="sesion" aria-selected="true">Sesión</button>
+    <button class="view-tab" data-view="repaso" aria-selected="false">Material de repaso</button>
+  </nav>
+
+  <div class="view active" id="view-sesion">
+
+  <section class="hero">
+    <p class="eyebrow">Contenido de clase</p>
+    <h1>Tu tablero de sprints</h1>
+    <p>Cada sesión con DIMAT es un sprint con un ticket de un cliente. Aquí repasas la teoría, ves el ejemplo resuelto y practicas antes de la siguiente sesión — igual que un developer junior repasaría antes de retomar un proyecto.</p>
+    <div class="progress-wrap">
+      <div class="progress-track" id="progressTrack"></div>
+      <span class="progress-label" id="progressLabel">0/3 sprints</span>
+    </div>
+  </section>
+
+  <section class="board">
+    <div class="board-heading">
+      <h2>Sprints</h2>
+      <span>SE DESBLOQUEAN EN ORDEN</span>
+    </div>
+
+    <div class="pipeline" id="pipeline">
+
+      <!-- SPRINT 1 -->
+      <div class="stage" data-stage="1" data-status="active" data-open="false">
+        <div class="stage-rail">
+          <div class="node">1</div>
+          <div class="connector"></div>
+        </div>
+        <div class="stage-card">
+          <button class="stage-head" data-toggle="1" aria-expanded="false">
+            <div class="stage-title-wrap">
+              <span class="ticket-id">SPRINT-01 · SESIÓN 1</span>
+              <span class="stage-title">Semántica: tu primera página</span>
+            </div>
+            <span class="badge active" data-badge="1">En curso</span>
+          </button>
+          <p class="stage-brief">Hoy aprendes semántica HTML e introducción a CSS con el mockup de marabelia.com (navbar, banner, portfolio, footer). Tu tarea: construir tu primera página aplicando lo mismo.</p>
+
+          <div class="stage-body">
+            <div class="slidedeck" id="deck-1">
+              <div class="slidedeck-progress">
+                <div class="slidedeck-progress-bar" id="deck-1-progress"></div>
+              </div>
+              <div class="slidedeck-viewport" id="deck-1-viewport" tabindex="0"></div>
+              <div class="slidedeck-controls">
+                <button class="slide-nav-btn" id="deck-1-prev">← Anterior</button>
+                <span class="slide-counter" id="deck-1-counter">1 / 12</span>
+                <button class="slide-nav-btn" id="deck-1-next">Siguiente →</button>
+              </div>
+            </div>
+
+            <button class="complete-btn" data-complete="1">Marcar sprint como completado ✓</button>
+            <p class="done-note" data-donenote="1" hidden>Sprint completado — sprint 2 desbloqueado.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPRINT 2 -->
+      <div class="stage" data-stage="2" data-status="locked" data-open="false">
+        <div class="stage-rail">
+          <div class="node">2</div>
+          <div class="connector"></div>
+        </div>
+        <div class="stage-card">
+          <button class="stage-head" data-toggle="2" aria-expanded="false" disabled>
+            <div class="stage-title-wrap">
+              <span class="ticket-id">SPRINT-02 · SESIÓN 2</span>
+              <span class="stage-title">Cliente: negocio local (parte 1)</span>
+            </div>
+            <span class="badge locked" data-badge="2">Bloqueado</span>
+          </button>
+          <p class="stage-brief">Un negocio local te contrata para su primera página. HTML semántico, CSS y box model aplicados a tarjetas de producto/servicio.</p>
+          <div class="stage-body">
+            <p class="placeholder-note">Este sprint se activa al completar el Sprint 1. El contenido de teoría, ejemplo y práctica se agrega antes de la Sesión 2.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPRINT 3 -->
+      <div class="stage" data-stage="3" data-status="locked" data-open="false">
+        <div class="stage-rail">
+          <div class="node">3</div>
+        </div>
+        <div class="stage-card">
+          <button class="stage-head" data-toggle="3" aria-expanded="false" disabled>
+            <div class="stage-title-wrap">
+              <span class="ticket-id">SPRINT-03 · SESIÓN 3</span>
+              <span class="stage-title">Cliente: negocio local (parte 2) — Release</span>
+            </div>
+            <span class="badge locked" data-badge="3">Bloqueado</span>
+          </button>
+          <p class="stage-brief">Flexbox para el catálogo, responsive básico, pulido visual y entrega final al cliente.</p>
+          <div class="stage-body">
+            <p class="placeholder-note">Este sprint se activa al completar el Sprint 2. El contenido se agrega antes de la Sesión 3.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  </div>
+
+  <div class="view" id="view-repaso">
+    <div class="repaso-intro">
+      <p class="eyebrow">Consulta libre — no se bloquea</p>
+      <h1>Material de repaso</h1>
+      <p>Diccionario rápido de etiquetas HTML y propiedades CSS. Pruébalas en el sandbox de abajo antes de usarlas en tu proyecto.</p>
+    </div>
+
+    <div class="playground">
+      <div class="playground-col">
+        <span class="playground-label">HTML</span>
+        <textarea id="playHtml" spellcheck="false">&lt;h1&gt;Hola, mundo&lt;/h1&gt;
+&lt;p&gt;Estoy practicando HTML.&lt;/p&gt;
+&lt;a href="#"&gt;Un enlace&lt;/a&gt;</textarea>
+      </div>
+      <div class="playground-col">
+        <span class="playground-label">CSS</span>
+        <textarea id="playCss" spellcheck="false">body {
+  font-family: sans-serif;
+  background-color: #eafaf0;
+  color: #213a2c;
+  padding: 16px;
+}
+h1 { color: #2e8556; }</textarea>
+      </div>
+      <div class="playground-preview">
+        <div class="playground-preview-label">Vista previa en vivo</div>
+        <iframe id="playFrame" title="Vista previa"></iframe>
+      </div>
+    </div>
+
+    <div class="ref-group">
+      <h2 class="ref-group-title">Etiquetas HTML</h2>
+      <p class="ref-group-sub">La estructura de la página. Cada etiqueta le dice al navegador qué tipo de contenido es.</p>
+      <div class="ref-grid" id="refHtml"></div>
+    </div>
+
+    <div class="ref-group">
+      <h2 class="ref-group-title">CSS básico</h2>
+      <p class="ref-group-sub">El estilo: colores, tipografía y espacios. Se aplica sobre la estructura que ya construiste.</p>
+      <div class="ref-grid" id="refCss"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div>&lt;DIMAT/&gt; · CodeLab Studio</div>
+    <div>/* SENA · Técnico en Programación de Software */</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var STORAGE_KEY = "codelab_progress_v1";
+  var TOTAL = 3;
+
+  function loadProgress() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { completed: [] };
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.completed)) return { completed: [] };
+      return parsed;
+    } catch (e) {
+      return { completed: [] };
+    }
+  }
+
+  function saveProgress(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      /* storage unavailable — progress just won't persist this session */
+    }
+  }
+
+  var state = loadProgress();
+
+  function isUnlocked(n) {
+    if (n === 1) return true;
+    return state.completed.indexOf(n - 1) !== -1;
+  }
+
+  function isDone(n) {
+    return state.completed.indexOf(n) !== -1;
+  }
+
+  function render() {
+    var doneCount = 0;
+    for (var n = 1; n <= TOTAL; n++) {
+      var stage = document.querySelector('.stage[data-stage="' + n + '"]');
+      if (!stage) continue;
+      var badge = stage.querySelector('[data-badge="' + n + '"]');
+      var head = stage.querySelector('[data-toggle="' + n + '"]');
+      var completeBtn = stage.querySelector('[data-complete="' + n + '"]');
+      var doneNote = stage.querySelector('[data-donenote="' + n + '"]');
+
+      if (isDone(n)) {
+        stage.setAttribute("data-status", "done");
+        if (badge) { badge.textContent = "Completado"; badge.className = "badge done"; }
+        if (head) head.removeAttribute("disabled");
+        if (completeBtn) { completeBtn.setAttribute("disabled", "true"); completeBtn.textContent = "Sprint completado ✓"; }
+        if (doneNote) doneNote.hidden = false;
+        doneCount++;
+      } else if (isUnlocked(n)) {
+        stage.setAttribute("data-status", "active");
+        if (badge) { badge.textContent = "En curso"; badge.className = "badge active"; }
+        if (head) head.removeAttribute("disabled");
+      } else {
+        stage.setAttribute("data-status", "locked");
+        if (badge) { badge.textContent = "Bloqueado"; badge.className = "badge locked"; }
+        if (head) head.setAttribute("disabled", "true");
+        stage.setAttribute("data-open", "false");
+      }
+    }
+
+    var track = document.getElementById("progressTrack");
+    track.innerHTML = "";
+    for (var i = 0; i < TOTAL; i++) {
+      var seg = document.createElement("div");
+      seg.className = "progress-seg" + (i < doneCount ? " done" : "");
+      track.appendChild(seg);
+    }
+    document.getElementById("progressLabel").textContent = doneCount + "/" + TOTAL + " sprints";
+  }
+
+  document.querySelectorAll(".stage-head").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.hasAttribute("disabled")) return;
+      var n = btn.getAttribute("data-toggle");
+      var stage = document.querySelector('.stage[data-stage="' + n + '"]');
+      var open = stage.getAttribute("data-open") === "true";
+      stage.setAttribute("data-open", open ? "false" : "true");
+      btn.setAttribute("aria-expanded", String(!open));
+    });
+  });
+
+  document.querySelectorAll(".complete-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var n = parseInt(btn.getAttribute("data-complete"), 10);
+      if (state.completed.indexOf(n) === -1) {
+        state.completed.push(n);
+        saveProgress(state);
+        render();
+      }
+    });
+  });
+
+  document.querySelectorAll(".stage").forEach(function (stage) {
+    var tabs = stage.querySelectorAll(".tab-btn");
+    tabs.forEach(function (tabBtn) {
+      tabBtn.addEventListener("click", function () {
+        var name = tabBtn.getAttribute("data-tab");
+        tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tabBtn)); });
+        stage.querySelectorAll(".tab-panel").forEach(function (panel) {
+          panel.setAttribute("data-active", String(panel.getAttribute("data-panel") === name));
+        });
+      });
+    });
+  });
+
+  render();
+
+  // ---------- top-level view switch ----------
+  document.querySelectorAll(".view-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      document.querySelectorAll(".view-tab").forEach(function (t) {
+        t.setAttribute("aria-selected", String(t === tab));
+      });
+      var target = tab.getAttribute("data-view");
+      document.getElementById("view-sesion").classList.toggle("active", target === "sesion");
+      document.getElementById("view-repaso").classList.toggle("active", target === "repaso");
+    });
+  });
+
+  // ---------- reference data ----------
+  var HTML_REF = [
+    ["&lt;h1&gt;…&lt;h6&gt;", "Títulos y subtítulos. h1 es el más importante; solo debería haber uno por página.", "&lt;h1&gt;Mi nombre&lt;/h1&gt;"],
+    ["&lt;p&gt;", "Un párrafo de texto normal.", "&lt;p&gt;Hola, soy...&lt;/p&gt;"],
+    ["&lt;a&gt;", "Enlace a otra página, sección o archivo.", "&lt;a href=\"#contacto\"&gt;Contacto&lt;/a&gt;"],
+    ["&lt;img&gt;", "Imagen. \"alt\" describe la imagen para accesibilidad.", "&lt;img src=\"foto.jpg\" alt=\"Mi foto\"&gt;"],
+    ["&lt;ul&gt; / &lt;ol&gt; / &lt;li&gt;", "Lista sin orden (ul) o con orden (ol); cada ítem es &lt;li&gt;.", "&lt;ul&gt;&lt;li&gt;Item&lt;/li&gt;&lt;/ul&gt;"],
+    ["&lt;div&gt;", "Contenedor genérico, sin significado propio. Se usa para agrupar y luego aplicar CSS.", "&lt;div class=\"tarjeta\"&gt;...&lt;/div&gt;"],
+    ["&lt;span&gt;", "Como &lt;div&gt; pero en línea, para estilizar un trozo de texto.", "Precio: &lt;span class=\"oferta\"&gt;$10&lt;/span&gt;"],
+    ["&lt;header&gt;", "Encabezado de la página o de una sección: logo, navegación.", "&lt;header&gt;...&lt;/header&gt;"],
+    ["&lt;nav&gt;", "Bloque de enlaces de navegación principal.", "&lt;nav&gt;&lt;a href=\"#\"&gt;Inicio&lt;/a&gt;&lt;/nav&gt;"],
+    ["&lt;main&gt;", "El contenido principal de la página. Debe haber solo uno.", "&lt;main&gt;...&lt;/main&gt;"],
+    ["&lt;section&gt;", "Un bloque temático de contenido dentro de la página.", "&lt;section&gt;...&lt;/section&gt;"],
+    ["&lt;footer&gt;", "Pie de página: contacto, redes, derechos.", "&lt;footer&gt;...&lt;/footer&gt;"],
+    ["&lt;form&gt; / &lt;input&gt; / &lt;button&gt;", "Formulario para que el usuario envíe datos.", "&lt;form&gt;&lt;input&gt;&lt;button&gt;Enviar&lt;/button&gt;&lt;/form&gt;"]
+  ];
+
+  var CSS_REF = [
+    ["p { }", "Selector de etiqueta: aplica el estilo a todas las etiquetas de ese tipo.", "p { color: gray; }"],
+    [".clase { }", "Selector de clase: aplica el estilo a cualquier elemento con ese atributo class.", "&lt;p class=\"aviso\"&gt; → .aviso { }"],
+    ["#id { }", "Selector de id: aplica el estilo a un único elemento (el id no se repite).", "&lt;header id=\"principal\"&gt; → #principal { }"],
+    ["color", "Color del texto.", "color: #2e8556;"],
+    ["background-color", "Color de fondo del elemento.", "background-color: #eafaf0;"],
+    ["font-family", "Tipografía del texto.", "font-family: Arial, sans-serif;"],
+    ["font-size", "Tamaño de la letra.", "font-size: 18px;"],
+    ["text-align", "Alineación del texto: left, center, right.", "text-align: center;"],
+    ["margin", "Espacio exterior, fuera del borde del elemento.", "margin: 16px;"],
+    ["padding", "Espacio interior, entre el borde y el contenido.", "padding: 12px 20px;"],
+    ["border", "Borde alrededor del elemento.", "border: 1px solid #ccc;"],
+    ["display", "Cómo se comporta la caja: block (ocupa toda la fila) o inline (solo su contenido).", "display: block;"]
+  ];
+
+  function renderRefGroup(containerId, items, extra) {
+    var container = document.getElementById(containerId);
+    var html = items.map(function (item) {
+      return '<div class="ref-card">' +
+        '<span class="ref-name">' + item[0] + '</span>' +
+        '<p class="ref-desc">' + item[1] + '</p>' +
+        '<div class="ref-example">' + item[2] + '</div>' +
+        '</div>';
+    }).join("");
+    if (extra) html += extra;
+    container.innerHTML = html;
+  }
+
+  renderRefGroup("refHtml", HTML_REF);
+  renderRefGroup("refCss", CSS_REF,
+    '<div class="ref-card soon"><span class="ref-name">Flexbox</span>' +
+    '<p class="ref-desc">Se agrega cuando desbloquees el Sprint 3.</p></div>');
+
+  // ---------- Sprint 1 slide deck (reemplaza el PPT en clase) ----------
+  var SLIDES_1 = [
+    // 1
+    '<p class="slide-eyebrow">SPRINT-01 · Sesión 1</p>' +
+    '<h3>Semántica HTML + Introducción a CSS</h3>' +
+    '<p>Hoy usamos el mockup de <strong>marabelia.com</strong> (una página real) como ejemplo. ' +
+    'Al final, cada uno construye su primera página aplicando lo mismo.</p>',
+
+    // 2
+    '<p class="slide-eyebrow">1 · Estructura semántica</p>' +
+    '<h3>¿Qué es la estructura semántica?</h3>' +
+    '<p>Es organizar el HTML con etiquetas que dicen <strong>qué es</strong> cada bloque, no solo cómo se ve. ' +
+    'En vez de puros <code>&lt;div&gt;</code> sin significado, usamos etiquetas con propósito propio.</p>' +
+    '<p>Ventajas: el navegador, los buscadores y los lectores de pantalla entienden mejor la página.</p>',
+
+    // 3
+    '<p class="slide-eyebrow">1 · Estructura semántica</p>' +
+    '<h3>Etiquetas semánticas principales</h3>' +
+    '<div class="slide-grid">' +
+      '<div class="slide-chip"><span class="tagname">&lt;header&gt;</span><span class="tagdesc">Encabezado: logo, navegación</span></div>' +
+      '<div class="slide-chip"><span class="tagname">&lt;nav&gt;</span><span class="tagdesc">Menú de enlaces</span></div>' +
+      '<div class="slide-chip"><span class="tagname">&lt;main&gt;</span><span class="tagdesc">Contenido principal (uno solo)</span></div>' +
+      '<div class="slide-chip"><span class="tagname">&lt;section&gt;</span><span class="tagdesc">Bloque temático de contenido</span></div>' +
+      '<div class="slide-chip"><span class="tagname">&lt;article&gt;</span><span class="tagdesc">Contenido independiente</span></div>' +
+      '<div class="slide-chip"><span class="tagname">&lt;footer&gt;</span><span class="tagdesc">Pie de página</span></div>' +
+    '</div>' +
+    '<p>En el mockup de marabelia.com: <code>&lt;header&gt;</code>+<code>&lt;nav&gt;</code> arriba, <code>&lt;section class="hero"&gt;</code> para el banner, <code>&lt;article&gt;</code> por cada proyecto del portfolio, <code>&lt;footer&gt;</code> al final.</p>',
+
+    // 4
+    '<p class="slide-eyebrow">1 · Estructura semántica</p>' +
+    '<h3>¿Y si uso solo &lt;div&gt; en vez de etiquetas semánticas?</h3>' +
+    '<p>Técnicamente sí se puede: <code>&lt;div&gt;</code> no tiene significado propio, así que puedes armar toda la página solo con divs y clases, y CSS los ve exactamente igual — visualmente no cambia nada.</p>' +
+    '<div class="syntax-line">&lt;<span class="k">div</span> class="header"&gt;...&lt;/div&gt; <span class="m">← funciona, pero no dice qué es</span></div>' +
+    '<div class="syntax-line">&lt;<span class="k">header</span>&gt;...&lt;/header&gt; <span class="m">← funciona igual, y además dice qué es</span></div>' +
+    '<p><strong>Lo correcto es usar la etiqueta semántica cuando existe una que describe el bloque</strong> (header, nav, main, section, article, footer) y dejar <code>&lt;div&gt;</code> solo para agrupar cosas que no tienen una etiqueta semántica propia (como cada tarjeta de producto).</p>' +
+    '<p>Por qué importa: un lector de pantalla o un buscador entiende "esto es la navegación" con <code>&lt;nav&gt;</code>, pero con puro <code>&lt;div&gt;</code> no tiene forma de saberlo.</p>',
+
+    // 5
+    '<p class="slide-eyebrow">1 · Estructura semántica</p>' +
+    '<h3>Etiquetas vs. atributos (propiedades de la etiqueta)</h3>' +
+    '<p>Una etiqueta puede llevar <strong>atributos</strong> — información extra sobre ese elemento, dentro de la misma etiqueta de apertura:</p>' +
+    '<div class="syntax-line">&lt;<span class="k">etiqueta</span> <span class="m">atributo</span>="valor"&gt;contenido&lt;/<span class="k">etiqueta</span>&gt;</div>' +
+    '<div class="slide-grid">' +
+      '<div class="slide-chip"><span class="tagname">class</span><span class="tagdesc">nombre para aplicar CSS — class="tarjeta"</span></div>' +
+      '<div class="slide-chip"><span class="tagname">href</span><span class="tagdesc">destino de un enlace — href="#contacto"</span></div>' +
+      '<div class="slide-chip"><span class="tagname">src</span><span class="tagdesc">origen de una imagen — src="foto.jpg"</span></div>' +
+      '<div class="slide-chip"><span class="tagname">alt</span><span class="tagdesc">texto alternativo de una imagen</span></div>' +
+    '</div>',
+
+    // 5
+    '<p class="slide-eyebrow">2 · Introducción a CSS</p>' +
+    '<h3>¿Qué es CSS?</h3>' +
+    '<p><strong>CSS</strong> (Cascading Style Sheets) le da estilo a lo que HTML estructura: colores, tipografía, tamaños, espacios.</p>' +
+    '<p>Si el HTML es el esqueleto de la página, el CSS es lo que le da apariencia — como la ropa y el color de piel de ese esqueleto.</p>',
+
+    // 6
+    '<p class="slide-eyebrow">2 · Introducción a CSS</p>' +
+    '<h3>Las 3 formas de usar CSS</h3>' +
+    '<div class="syntax-line"><span class="m">1. Inline</span> — dentro de la misma etiqueta<br>&lt;p <span class="k">style</span>="color: green;"&gt;Hola&lt;/p&gt;</div>' +
+    '<div class="syntax-line"><span class="m">2. Interno</span> — dentro de &lt;style&gt; en el &lt;head&gt;<br>&lt;style&gt; p { color: green; } &lt;/style&gt;</div>' +
+    '<div class="syntax-line"><span class="m">3. Externo</span> — un archivo .css aparte (el que usamos en el curso)<br>&lt;link rel="stylesheet" href="style.css"&gt;</div>' +
+    '<p>Usamos <strong>externo</strong> porque separa estructura (HTML) de estilo (CSS) y es más fácil de mantener.</p>',
+
+    // 7
+    '<p class="slide-eyebrow">2 · Introducción a CSS</p>' +
+    '<h3>Sintaxis de una regla CSS</h3>' +
+    '<div class="syntax-line"><span class="k">selector</span> { <span class="m">propiedad</span>: valor; }</div>' +
+    '<div class="syntax-line"><span class="k">header</span> { <span class="m">background-color</span>: #2E8556; }</div>' +
+    '<p>El <strong>selector</strong> dice a qué elemento(s) aplica. Adentro de las llaves va una o más parejas <em>propiedad: valor;</em> — el punto y coma es obligatorio.</p>',
+
+    // 8
+    '<p class="slide-eyebrow">2 · Introducción a CSS</p>' +
+    '<h3>Selectores CSS</h3>' +
+    '<div class="slide-grid">' +
+      '<div class="slide-chip"><span class="tagname">header { }</span><span class="tagdesc">Selector de etiqueta: todos los &lt;header&gt;</span></div>' +
+      '<div class="slide-chip"><span class="tagname">.tarjeta { }</span><span class="tagdesc">Selector de clase: class="tarjeta"</span></div>' +
+      '<div class="slide-chip"><span class="tagname">#logo { }</span><span class="tagdesc">Selector de id: id="logo" (único)</span></div>' +
+    '</div>',
+
+    // 9
+    '<p class="slide-eyebrow">2 · Introducción a CSS</p>' +
+    '<h3>Propiedades más usadas hoy</h3>' +
+    '<div class="slide-grid">' +
+      '<div class="slide-chip"><span class="tagname">color</span><span class="tagdesc">color del texto</span></div>' +
+      '<div class="slide-chip"><span class="tagname">background-color</span><span class="tagdesc">color de fondo</span></div>' +
+      '<div class="slide-chip"><span class="tagname">font-family</span><span class="tagdesc">tipografía</span></div>' +
+      '<div class="slide-chip"><span class="tagname">font-size</span><span class="tagdesc">tamaño de letra</span></div>' +
+      '<div class="slide-chip"><span class="tagname">text-align</span><span class="tagdesc">alineación del texto</span></div>' +
+      '<div class="slide-chip"><span class="tagname">margin / padding</span><span class="tagdesc">espacio exterior / interior</span></div>' +
+    '</div>',
+
+    // 10
+    '<p class="slide-eyebrow">3 · Aplicado al mockup de marabelia.com</p>' +
+    '<h3>El mismo HTML, ahora con CSS</h3>' +
+    '<pre><span class="tag">&lt;header&gt;</span>\n  &lt;nav&gt;...&lt;/nav&gt;\n<span class="tag">&lt;/header&gt;</span></pre>' +
+    '<pre>header {\n  background-color: #2E8556;\n  color: white;\n}\n\n.proyecto {\n  border: 1px solid #DCEFE2;\n  border-radius: 10px;\n}</pre>' +
+    '<p>Ese selector de etiqueta y ese selector de clase son justamente lo que convierte el esqueleto del mockup en una página con apariencia real.</p>',
+
+    // 11
+    '<p class="slide-eyebrow">Tu tarea</p>' +
+    '<h3>Ahora, tu primera página</h3>' +
+    '<p>Aplica la misma lógica del mockup de marabelia.com a tu propio contenido:</p>' +
+    '<ul>' +
+      '<li><code>&lt;header&gt;</code> + <code>&lt;nav&gt;</code> — tu nombre/marca y un menú simple</li>' +
+      '<li><code>&lt;section class="hero"&gt;</code> — un mensaje principal</li>' +
+      '<li><code>&lt;article&gt;</code> — 2 o 3 bloques de contenido independiente</li>' +
+      '<li><code>&lt;footer&gt;</code> — tus datos de contacto</li>' +
+    '</ul>' +
+    '<p>Dale estilo con al menos 3 propiedades vistas hoy: <code>color</code>, <code>background-color</code> y un selector de clase.</p>',
+
+    // 12
+    '<p class="slide-eyebrow">Cierre</p>' +
+    '<h3>Listo para publicar</h3>' +
+    '<p>Cuando termines tu primera página, revísala contra el mockup y marca este sprint como completado abajo.</p>' +
+    '<p>La pestaña <strong>Material de repaso</strong> tiene el sandbox en vivo y el diccionario de etiquetas/propiedades por si necesitas consultar algo mientras trabajas.</p>'
+  ];
+
+  function initDeck(id, slides) {
+    var idx = 0;
+    var viewport = document.getElementById(id + "-viewport");
+    var counter = document.getElementById(id + "-counter");
+    var progress = document.getElementById(id + "-progress");
+    var prevBtn = document.getElementById(id + "-prev");
+    var nextBtn = document.getElementById(id + "-next");
+
+    function render() {
+      viewport.innerHTML = '<div class="slide-content">' + slides[idx] + '</div>';
+      counter.textContent = (idx + 1) + " / " + slides.length;
+      progress.style.width = (((idx + 1) / slides.length) * 100) + "%";
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === slides.length - 1;
+    }
+
+    prevBtn.addEventListener("click", function () { if (idx > 0) { idx--; render(); } });
+    nextBtn.addEventListener("click", function () { if (idx < slides.length - 1) { idx++; render(); } });
+    viewport.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" && idx < slides.length - 1) { idx++; render(); }
+      if (e.key === "ArrowLeft" && idx > 0) { idx--; render(); }
+    });
+
+    render();
+  }
+
+  initDeck("deck-1", SLIDES_1);
+
+  // ---------- theme toggle (manual only — default is always light) ----------
+  (function () {
+    var THEME_KEY = "codelab_theme";
+    var root = document.documentElement;
+    var icon = document.getElementById("themeToggleIcon");
+    var label = document.getElementById("themeToggleLabel");
+
+    function applyTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      if (theme === "dark") {
+        icon.textContent = "☀️";
+        label.textContent = "Claro";
+      } else {
+        icon.textContent = "🌙";
+        label.textContent = "Oscuro";
+      }
+    }
+
+    var saved = "light";
+    try {
+      saved = localStorage.getItem(THEME_KEY) || "light";
+    } catch (e) { /* sin almacenamiento — se queda en claro */ }
+    applyTheme(saved);
+
+    document.getElementById("themeToggle").addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* no pasa nada */ }
+    });
+  })();
+
+  // ---------- live sandbox ----------
+  function updatePreview() {
+    var htmlBox = document.getElementById("playHtml");
+    var cssBox = document.getElementById("playCss");
+    var frame = document.getElementById("playFrame");
+    var srcdoc = "<style>" + cssBox.value + "</style>" + htmlBox.value;
+    frame.setAttribute("srcdoc", srcdoc);
+  }
+
+  document.getElementById("playHtml").addEventListener("input", updatePreview);
+  document.getElementById("playCss").addEventListener("input", updatePreview);
+  updatePreview();
+})();
+</script>
+
+</body>
+</html>
